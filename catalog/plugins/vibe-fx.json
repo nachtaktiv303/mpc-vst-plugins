@@ -6,7 +6,7 @@
   "kind": "effect",
   "style": "multi-fx",
   "tags": ["saturation", "chorus", "reverb", "delay", "inserts"],
-  "license": "MIT",
+  "license": "MIT", "min_os": "3.10.1",
   "summary": "Drive, chorus, FDN hall reverb and tape delay in one MPC insert effect, for Gen1 and Gen2 (MPC OS 3.10.1+), with touchscreen pages and Q-Links.",
   "screenshot": "https://raw.githubusercontent.com/nachtaktiv303/mpc-vst-vibe-fx/vibe-fx-vst-v1.1.0/assets/browser_images/soundsmode.png",
   "asset_pattern": "Vibe-FX-*-mpc-armv7.zip"
