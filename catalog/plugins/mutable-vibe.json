@@ -1,4 +1,4 @@
 { "id": "mutable-vibe", "name": "Mutable Vibe", "author": "nachtaktiv303", "repo": "nachtaktiv303/mpc-vst-mutable-vibe",
-  "kind": "instrument", "style": "macro-hybrid", "tags": ["mutable-instruments", "rings", "plaits", "resonator", "macro-oscillator", "eurorack"], "license": "MIT",
+  "kind": "instrument", "style": "macro-hybrid", "tags": ["mutable-instruments", "rings", "plaits", "resonator", "macro-oscillator", "eurorack"], "license": "MIT", "min_os": "3.10.1",
   "summary": "Mutable Instruments Rings + Plaits in one synth for Gen1 and Gen2 (MPC OS 3.10.1+): 6 resonator models and 14 melodic macro-oscillator engines, filter, FX, envelopes, LFOs and mod slots, with touchscreen pages and Q-Links.",
   "screenshot": "https://raw.githubusercontent.com/nachtaktiv303/mpc-vst-mutable-vibe/mutable-vibe-vst-v1.1.0/assets/browser_images/soundsmode.png" }
