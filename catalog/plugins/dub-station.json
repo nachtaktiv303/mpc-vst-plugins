@@ -6,7 +6,7 @@
   "kind": "effect",
   "style": "delay",
   "tags": ["dub", "tape", "reverb", "tape-echo", "multi-fx"],
-  "license": "MIT",
+  "license": "MIT", "min_os": "3.10.1",
   "summary": "Dub-techno multi-effect for Gen1 and Gen2 (MPC OS 3.10.1+): two independent tape delays, a huge modulated reverb, tape grit, a noise/crackle ambience bed, phaser, ducking and a panic kill.",
   "screenshot": "https://raw.githubusercontent.com/nachtaktiv303/mpc-vst-dub-station/dub-station-vst-v1.1.0/assets/browser_images/soundsmode.png",
   "asset_pattern": "Dub-Station-*-mpc-armv7.zip"
