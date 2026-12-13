@@ -107,53 +107,69 @@ kind = "instrument" if attr.get("isInstrument") == "1" else "effect"
 b = ""
 if bench:
     b = ("\n## CPU\n\nMeasured on a Gen1 device (MPC Live/One/X/Force class, Cortex-A17) with `tools/bench.sh` from "
-         "[mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins): worst p99 **%.1f%%** of one audio block, worst "
+         "[mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins): worst p99 **%.1f%%** of one audio block, worst "
          "block %.1f%%, verdict **%s**. As a rule of thumb, several instances run comfortably when p99 is under 15%%.\n"
          % (bench["p99_pct"], bench["max_pct"], bench["verdict"]))
 extra_md = "".join("- `%s` (data next to the plugin)\n" % e for e in extras)
-user_md = ("\nYour own files go in %s inside the plugin folder (`/sdcard/Synths/%s/`); the installer keeps them when you upgrade "
+user_md = ("\nYour own files go in %s inside the plugin folder (`%s/%s/`); the installer keeps them when you upgrade "
            "and uninstall, and moves them there from the old `/sdcard/vst` location if you had installed the plugin that way.\n"
-           % (", ".join("`%s/`" % d for d in a.user_data), skin_name)) if a.user_data else ""
+           % (", ".join("`%s/`" % d for d in a.user_data), SYNTHS, skin_name)) if a.user_data else ""
+gen2 = int.from_bytes(open(a.so, "rb").read(20)[18:20], "little") == 183   # EM_AARCH64: a Gen2 (64-bit) build
+SYNTHS = "<your Synths folder>" if gen2 else "/sdcard/Synths"   # Gen2: /nvme/Synths on a Live III, /storage/Synths on a One
+REQ_GEN1 = """- A first-generation MPC OS standalone device (32-bit ARM, like the Force, MPC Live / Live II, One, X and Key 61).
+  The installer refuses anything else; MPC Live III and the other 64-bit models need the `-mpc-aarch64.zip` build.
+- **Root shell access** (SSH) to the device, for the scripted install below. Stock MPC OS doesn't offer this; you need a
+  modded unit. On MPC OS 3.10.1 and later you can skip it entirely: copy the plugin folder into `VST2 Plugins` (next section).
+- Installing plugins this way is unofficial: back up first, use at your own risk."""
+REQ_GEN2 = """- A Gen2 MPC OS standalone device (64-bit ARM, aarch64: MPC Live III and the other 64-bit models) on MPC OS 3.10.1 or later.
+  The installer refuses anything else (the 32-bit Force, MPC Live / Live II, One, X and Key 61 need the `-mpc-armv7.zip` build).
+- Plugins go in `VST2 Plugins/` at the root of a drive (**`/nvme/VST2 Plugins`** on a Live III): copy the plugin folder there
+  (next section). No root shell and no settings edit are needed. The scripted install below needs a root shell.
+- Tested on an MPC Live III. Installing plugins this way is unofficial: back up first, use at your own risk."""
 install_md = """# {name} {ver}
 
 {about}A native MPC OS plugin ({kind}) with its own MPC screen skin, loaded by MPC's built-in plugin host.
 
 ## Requirements
 
-- A first-generation MPC OS standalone device (32-bit ARM, like the Force, MPC Live / Live II, One, X and Key 61).
-  The installer refuses anything else. Newer models are untested.
-- **Root shell access** (SSH) to the device. Stock MPC OS doesn't offer this; you need a modded unit.
-- Tested on MPC OS with a Force. Installing plugins this way is unofficial: back up first, use at your own risk.
+{requirements}
 
-## Install (scripted)
+## MPC OS 3.10.1 and later
+
+With Preferences, Enhancements, **External Plugin Support** on, MPC lists the plugin folders in `VST2 Plugins/` at the root
+of a drive (`/sdcard/VST2 Plugins/` on a Gen1 internal drive, `/nvme/VST2 Plugins/` on a Live III). Copy `portable/{skin}/`
+there and restart MPC. Create the folder first if the drive hasn't got one yet. To replace an installed version, quit MPC first:
+a plugin library that is loaded must not be overwritten.
+
+## Install (scripted, root shell)
 
 1. Unzip, then copy the whole folder to the device, e.g. `scp -r {top} root@<device-ip>:/tmp/`
-2. Run it: `ssh root@<device-ip> sh /tmp/{top}/install.sh`
+2. Run it: `ssh root@<device-ip> sh /tmp/{top}/install.sh{install_args}`
 
 The installer checks the device, **stops MPC** (save your project first), copies `portable/{skin}/` (the plugin, its skin
-and its data, as one folder) into `/sdcard/Synths`, backs up `MPC.settings`, adds the plugin to MPC's plugin list from the
+and its data, as one folder) into `{synths}`, backs up `MPC.settings`, adds the plugin to MPC's plugin list from the
 folder's `plugin-meta.xml` and starts MPC again. Running it again upgrades in place, keeping your own files.
 An older install of this plugin (the previous layout, with the `.so` in `/sdcard/vst`) is replaced, not duplicated.
 `-y` skips the confirmation prompt; `-t <folder>` installs into another Synths folder (for example on a card).
 {user_md}
-Then add **{name}** to a track from the plugin browser ({where}). Its screen appears in the plugin view,
-and the Q-Links follow the page.
+Then add **{name}** to a track from the plugin browser ({where}).
 
 ## Uninstall
 
 `ssh root@<device-ip> sh /tmp/{top}/uninstall.sh` removes the plugin folder and the plugin-list entry (it also stops and
-restarts MPC). Projects that use the plugin will load without it. Files you added yourself are kept.
+restarts MPC). Projects that use the plugin will load without it. Files you added yourself are kept. A plugin installed
+into `VST2 Plugins` is removed by deleting its folder (with MPC stopped).
 
-## Install by hand
+## Install by hand (with a root shell)
 
-1. Copy `portable/{skin}/` to `/sdcard/Synths/{skin}/`. It holds `{so}`, `plugin-meta.xml`, `version.xml`, `Plugin Skins/`
+1. Copy `portable/{skin}/` to `{synths}/{skin}/`. It holds `{so}`, `plugin-meta.xml`, `version.xml`, `Plugin Skins/`
    and the data:
 {extra_md}2. Stop MPC: `systemctl stop acvs`. If there is no `acvs` service (`systemctl cat acvs` fails, as on some MPC OS 2.x versions and on Hakai-enabled systems), use `systemctl stop inmusic-mpc`.
 3. Back up the settings file, `MPC.settings` (on a Force: `/media/az01-internal/Settings/MPC/MPC.settings`).
-4. In `MPC.settings`, inside `<VALUE name="pluginList-arm"><KNOWNPLUGINS>`, add the line from `plugin-meta.xml` with
-   `%payload-path%` replaced by `/sdcard/Synths`. If there is no `pluginList-arm` value yet, add one just before `</PROPERTIES>`:
+4. In `MPC.settings`, inside `<VALUE name="{listkey}"><KNOWNPLUGINS>`, add the line from `plugin-meta.xml` with
+   `%payload-path%` replaced by `{synths}`. If there is no `{listkey}` value yet, add one just before `</PROPERTIES>`:
    ```xml
-   <VALUE name="pluginList-arm">
+   <VALUE name="{listkey}">
      <KNOWNPLUGINS>
        (the line from plugin-meta.xml)
      </KNOWNPLUGINS>
@@ -166,9 +182,11 @@ rebuild the whole plugin list from the plugin folders in `Synths` keep this plug
 {bench}
 ## Files
 
-See `SHA256SUMS`. Made with [mpc-vst-plugins](https://github.com/sd88me/mpc-vst-plugins).
+See `SHA256SUMS`. Made with [mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins).
 """.format(name=name, ver=a.version, about=(a.about + "\n\n") if a.about else "", kind=kind, top=top, so=so_name,
-           skin=skin_name, extra_md=extra_md, bench=b, user_md=user_md,
+           skin=skin_name, extra_md=extra_md, bench=b, user_md=user_md, synths=SYNTHS,
+           listkey="pluginList-arm-64bit" if gen2 else "pluginList-arm",
+           install_args=" -t '<your Synths folder>'" if gen2 else "", requirements=REQ_GEN2 if gen2 else REQ_GEN1,
            where="Instrument plugins" if kind == "instrument" else "Insert effects")
 open(os.path.join(root, "INSTALL.md"), "w").write(install_md)
 
