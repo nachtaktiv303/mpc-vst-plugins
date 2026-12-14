@@ -468,6 +468,7 @@ static void set_param_now(AEffect *e, int32_t i, float n) {
         float span = p->max - p->min, pos = clamp01(n) * span, cur = get_norm(w, i) * span, steps;
         float tickmax = p->nudge_pct > 0 ? fmaxf(0.5f, span * p->nudge_pct / 100.0f) : 0.5f;
         int edge = (pos < 0.001f || pos > span - 0.001f) && fabsf(pos - cur) >= 0.5f;
+        nudge = fabsf(pos - roundf(pos)) > 0.001f && !edge;   /* a Q-Link move between whole numbers: report the settled one */
         /* "nudge_pct" during a turn: MPC's own value moves 1/128 of the range an event and the plugin's one step, so MPC runs
          * ahead of it and |pos - cur| grows until it passes tickmax and an event lands outright as a jump (#1287). Within
          * NUDGE_GESTURE_MS of the previous event, an event is a tick by how far MPC moved since that one (pos - last_pos),
@@ -515,6 +516,9 @@ static void set_param_now(AEffect *e, int32_t i, float n) {
     eng_set(w, PARAMS[i].key, buf);
     if (PARAMS[i].momentary && n > 0.5f) w->holdFrames[i] = PARAMS[i].hold_ms > 0 ? (int)(PARAMS[i].hold_ms * 44.1f) : 1;
     if (!nudge) popup_picked(w->open, w->holdFrames, i);   /* a list pick closes it; a Q-Link nudge doesn't */
+    /* An option param (two-way switch, 4-way POLY, ...) settles on an end after the smallest move, while MPC's knob stays where it sent it (0.992 for
+     * "down from On"), so its Q-Link display showed the other state. Report the settled value back (housekeeping). */
+    if (nudge && (p->nopts >= 2 || p->int_display)) w->changed[i] = 1;
     /* No UpdateDisplay for a plain host write: the host knows the value it sent, and MPC answers every UpdateDisplay by
      * rebuilding its parameter screen, so asking on each write (each automation step, each Q-Link event) left Q-Links
      * unable to move a param on the track's automation screen (docs/NOTES.md, 2026-10-21). Polled readouts see the
